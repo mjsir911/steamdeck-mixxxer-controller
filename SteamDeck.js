@@ -1,14 +1,8 @@
-
-console = {
-    log: function(output) {
-        print("marco: " + JSON.stringify(output));
-    },
-}
-
 wasd = {
     "l": false,
     "r": false,
 }
+
 SteamDeck = {
     // Mandatory function for mixxx controllers
     init: function(id) {
