@@ -11,7 +11,7 @@
     </info>
     <controller id="SteamDeckHID">
         <scriptfiles>
-            <file filename="common-hid-packet-parser.js" functionprefix=""/>
+	    <file filename="common-hid-packet-parser.js" functionprefix=""/>
             <file filename="SteamDeck.js" functionprefix="SteamDeck"/>
         </scriptfiles>
     </controller>

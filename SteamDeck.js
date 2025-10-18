@@ -1,19 +1,18 @@
-
-console = {
-    log: function(output) {
-        print("marco: " + JSON.stringify(output));
-    },
-}
-
 wasd = {
     "l": false,
     "r": false,
 }
+resume_action = {
+    "[Channel1]": null
+}
+
+console.m = (arg) => console.log("emmmmmma", JSON.stringify(arg));
+
 SteamDeck = {
     // Mandatory function for mixxx controllers
     init: function(id) {
         this.timers = {};
-        console.log("init: " + id);
+        console.m("init: " + id);
         // this.id = id;
         this.controller = new HIDController();
         mycontroller = this.controller; 
@@ -74,8 +73,84 @@ SteamDeck = {
         });
         packet.setMinDelta("hid", "r_stick_x", 100);
 
-        packet.addControl("[Channel2]","play", 11,"B", 0x04); // for some reason, only this works really well
         packet.addControl("[Channel1]","play", 10,"B", 0x40); // for some reason, only this works really well
+        packet.addControl("[Channel2]","play", 11,"B", 0x04); // for some reason, only this works really well
+
+        packet.addControl("buttons","l_stick_touch", 13,"B", 0x40, false, function(field) {
+		channel = "[Channel1]";
+		playposition = engine.getValue(channel, "playposition");
+		track_samples = engine.getValue(channel, "track_samples");
+		cue_point = engine.getValue(channel, "cue_point") / track_samples;
+		hotcue_1_position = engine.getValue(channel, "hotcue_1_position") / track_samples;
+		hotcue_2_position = engine.getValue(channel, "hotcue_2_position") / track_samples;
+		hotcue_3_position = engine.getValue(channel, "hotcue_3_position") / track_samples;
+		hotcue_4_position = engine.getValue(channel, "hotcue_4_position") / track_samples;
+
+		delta_e = 0.001
+		cue_selected = Math.abs(cue_point - playposition) < delta_e;
+		hotcue_1_selected = Math.abs(hotcue_1_position - playposition) < delta_e;
+		hotcue_2_selected = Math.abs(hotcue_2_position - playposition) < delta_e;
+		hotcue_3_selected = Math.abs(hotcue_3_position - playposition) < delta_e;
+		hotcue_4_selected = Math.abs(hotcue_4_position - playposition) < delta_e;
+
+		action = cue_selected ? "cue_default" :
+		 	 hotcue_1_selected ? "hotcue_1_activate" :
+		 	 hotcue_2_selected ? "hotcue_2_activate" :
+		 	 hotcue_3_selected ? "hotcue_3_activate" :
+		 	 hotcue_4_selected ? "hotcue_4_activate" :
+		 	resume_action[channel];
+
+		// half = track_samples / 2
+		if (engine.getValue(channel, "play") && (field.value == true))
+			return;
+		if (!action)
+			return
+		if (!engine.getValue(channel, "play") && !action)
+			return;
+		resume_action[channel] = action;
+		engine.setValue(channel, action, field.value);
+		if (!field.value) {
+			resume_action[channel] = null
+		}
+        });
+
+        packet.addControl("buttons","r_stick_touch", 13,"B", 0x80, false, function(field) {
+		channel = "[Channel2]";
+		playposition = engine.getValue(channel, "playposition");
+		track_samples = engine.getValue(channel, "track_samples");
+		cue_point = engine.getValue(channel, "cue_point") / track_samples;
+		hotcue_1_position = engine.getValue(channel, "hotcue_1_position") / track_samples;
+		hotcue_2_position = engine.getValue(channel, "hotcue_2_position") / track_samples;
+		hotcue_3_position = engine.getValue(channel, "hotcue_3_position") / track_samples;
+		hotcue_4_position = engine.getValue(channel, "hotcue_4_position") / track_samples;
+
+		delta_e = 0.001
+		cue_selected = Math.abs(cue_point - playposition) < delta_e;
+		hotcue_1_selected = Math.abs(hotcue_1_position - playposition) < delta_e;
+		hotcue_2_selected = Math.abs(hotcue_2_position - playposition) < delta_e;
+		hotcue_3_selected = Math.abs(hotcue_3_position - playposition) < delta_e;
+		hotcue_4_selected = Math.abs(hotcue_4_position - playposition) < delta_e;
+
+		action = cue_selected ? "cue_default" :
+		 	 hotcue_1_selected ? "hotcue_1_activate" :
+		 	 hotcue_2_selected ? "hotcue_2_activate" :
+		 	 hotcue_3_selected ? "hotcue_3_activate" :
+		 	 hotcue_4_selected ? "hotcue_4_activate" :
+		 	resume_action[channel];
+
+		// half = track_samples / 2
+		if (engine.getValue(channel, "play") && (field.value == true))
+			return;
+		if (!action)
+			return
+		if (!engine.getValue(channel, "play") && !action)
+			return;
+		resume_action[channel] = action;
+		engine.setValue(channel, action, field.value);
+		if (!field.value) {
+			resume_action[channel] = null
+		}
+        });
 
         // packet.addControl("[Channel2]","jog_touch", 10,"B", 0x04); // for some reason, only this works really well
         // packet.addControl("[Channel1]","jog_touch", 10,"B", 0x02); // for some reason, only this works really well
@@ -100,6 +175,13 @@ SteamDeck = {
 
         that = this;
         packet.addControl("buttons","arrow_up", 9,"B", 0x01, false, function(field) {
+		if (channel = twodeck()) {
+			if (field.value) {
+				engine.setValue(channel, "loop_double", true); 
+			}
+			return;
+		}
+
             // I can do better than mixxx's provided autoRepeat
             if (that.timers["buttons.arrow_up"]) {
                 engine.stopTimer(that.timers["buttons.arrow_up"]);
@@ -107,11 +189,40 @@ SteamDeck = {
                 return;
             }
             that.timers["buttons.arrow_up"] = engine.beginTimer(100, function() {
-                // engine.setValue("[Library]","MoveUp", field.value); 
-                engine.setValue("[Playlist]","SelectPrevTrack", field.value); 
+                engine.setValue("[Library]","MoveUp", field.value); 
+                // engine.setValue("[Playlist]","SelectPrevTrack", field.value); 
             })
         });
+	function twodeck() {
+		modifiers = SteamDeck.controller.modifiers.modifiers;
+		l = modifiers.l1 || modifiers.l5 || modifiers.l4
+		r = modifiers.r1 || modifiers.r5 || modifiers.r4
+		return l ? "[Channel1]" : r ? "[Channel2]" : null;
+	}
+        packet.addControl("buttons","a", 8,"B", 0x80, false, function(field) {
+		if (field.value && (channel = twodeck())) {
+			if (engine.getValue(channel, "loop_enabled")) {
+				engine.setValue(channel, "loop_enabled", false);
+				engine.setValue(channel, "beatloop_activate", false);
+				engine.setValue(channel, "beatlooproll_activate", false);
+			} else {
+				engine.setValue(channel, "beatloop_activate", true);
+			}
+		}
+        });
+        // packet.addControl("buttons","b", 8,"B", 0x20, false, function(field) {
+	// 	if (field.value && (channel = twodeck())) {
+	// 		engine.setValue(channel, "beatlooproll_activate", true)
+	// 	}
+        // });
         packet.addControl("buttons","arrow_down", 9,"B", 0x08, false, function(field) {
+		if (channel = twodeck()) {
+			if (field.value) {
+				engine.setValue(channel, "loop_halve", true); 
+			}
+			return;
+		}
+
             // I can do better than mixxx's provided autoRepeat
             timer_id = "buttons.arrow_down"
             if (that.timers[timer_id]) {
@@ -120,8 +231,8 @@ SteamDeck = {
                 return;
             }
             that.timers[timer_id] = engine.beginTimer(100, function() {
-                // engine.setValue("[Library]","MoveDown", field.value); 
-                engine.setValue("[Playlist]","SelectNextTrack", field.value); 
+                engine.setValue("[Library]","MoveDown", field.value); 
+                // engine.setValue("[Playlist]","SelectNextTrack", field.value); 
             })
         });
         packet.addControl("buttons","arrow_right", 9,"B", 0x02, false, function(field) { 
@@ -130,13 +241,13 @@ SteamDeck = {
             r = modifiers.r1 || modifiers.r5 || modifiers.r4
             if (l) {
                 engine.setValue("[Channel1]", "beatjump_forward", field.value); 
+		    return;
             }
             if (r) {
                 engine.setValue("[Channel2]", "beatjump_forward", field.value); 
-            }
-            if (!l && !r) {
-                engine.setValue("[Channel2]","LoadSelectedTrack", field.value);
-            }
+		return;
+	    }
+            engine.setValue("[Channel2]","LoadSelectedTrack", field.value);
         });
         packet.addControl("buttons","arrow_left", 9,"B", 0x04, false,  function(field) {
             modifiers = SteamDeck.controller.modifiers.modifiers;
@@ -157,49 +268,56 @@ SteamDeck = {
         volume_sidewidth = 24000
         scratch_natural_scroll = -1
         packet.addControl("rpad","touch", 10,"B", 0x10, false, function(field) { 
-            r_pad_x = SteamDeck.packet.getField("hid", "r_pad_x").value
-            if (field.value && r_pad_x < volume_sidewidth) {
-                engine.scratchEnable(2, 128*3, 45, 1.0/8, (1.0/8)/32);
-            } else {
-                engine.scratchDisable(2);
-            }
+            // r_pad_x = SteamDeck.packet.getField("hid", "r_pad_x").value
+            // if (field.value && r_pad_x < volume_sidewidth) {
+            //     engine.scratchEnable(2, 128*3, 45, 1.0/8, (1.0/8)/32);
+            // } else {
+            //     engine.scratchDisable(2);
+            // }
         });
         packet.addControl("hid","r_pad_x", 20, "h", undefined, true, function(field) {
             if (field.value == 0 || field.value == field.delta) { // if just pressed down, unpressed val is 0
                 return;
             }
             if (field.value < volume_sidewidth) {
-                val = field.delta / 400;
-                engine.scratchTick(2, val * scratch_natural_scroll); 
+                val = -field.delta / 200;
+                // engine.scratchTick(2, val * scratch_natural_scroll); 
+                engine.setValue("[Channel2]", 'jog', val);
             }
         });
         packet.addControl("hid","r_pad_y", 22, "h", undefined, false, function(field) {
             val = (field.value / 55000) + 0.5;
+	    // val = val / 2.0 + 0.5
             channel = "[Channel2]"
-            current_val = engine.getParameter(channel, "volume");
-            if (SteamDeck.packet.getField("hid", "r_pad_x").value > volume_sidewidth && Math.abs(current_val - val) < 0.08)
-                engine.setParameter(channel, "volume", val);
-        });
 
+            current_val = engine.getParameter(channel, "volume");
+            if (SteamDeck.packet.getField("hid", "r_pad_x").value > volume_sidewidth && Math.abs(current_val - val) < 0.08) {
+                engine.setParameter(channel, "volume", val);
+	    }
+        });
+100
         packet.addControl("lpad","touch", 10,"B", 0x08, false, function(field) {
-            l_pad_x = SteamDeck.packet.getField("hid", "l_pad_x").value
-            if (field.value && l_pad_x > -volume_sidewidth) {
-                engine.scratchEnable(1, 128*3, 45, 1.0/8, (1.0/8)/32);
-            } else {
-                engine.scratchDisable(1);
-            }
+            //l_pad_x = SteamDeck.packet.getField("hid", "l_pad_x").value
+            //if (field.value && l_pad_x > -volume_sidewidth) {
+            //    engine.scratchEnable(1, 128*3, 45, 1.0/8, (1.0/8)/32);
+            //} else {
+            //    engine.scratchDisable(1);
+            //}
         });
         packet.addControl("hid","l_pad_x", 16, "h", undefined, true, function(field) {
             if (field.value == 0 || field.value == field.delta) { // if just pressed down, unpressed val is 0
                 return;
             }
             if (field.value > -volume_sidewidth) {
-                val = field.delta / 400;
-                engine.scratchTick(1, val * scratch_natural_scroll); 
+                val = -field.delta / 200;
+                // engine.scratchTick(2, val * scratch_natural_scroll); 
+                // engine.scratchTick(1, val * scratch_natural_scroll); 
+                engine.setValue("[Channel1]", 'jog', val);
             }
         });
         packet.addControl("hid","l_pad_y", 18, "h", undefined, false, function(field) {
             val = (field.value / 55000) + 0.5;
+	    // val = val / 2.0 + 0.5
             channel = "[Channel1]"
             current_val = engine.getParameter(channel, "volume");
             if (SteamDeck.packet.getField("hid", "l_pad_x").value < -volume_sidewidth && Math.abs(current_val - val) < 0.08)
@@ -225,7 +343,7 @@ SteamDeck = {
         //     }
         // });
         // packet.addControl("hid","r_trigger_amount", 46, "h", undefined, false, function(field) {
-        //     // console.log(Object.keys(field));
+        //     // console.m(Object.keys(field));
         //     val = (field.value / 32767);
         //     if (!modifiers.a) {
         //         engine.setParameter("[Channel2]", "volume", 1 - val);
@@ -270,10 +388,6 @@ SteamDeck = {
 
 
 
-        packet = new HIDPacket("setmode", 0x8d);
-        packet.addControl("mode","mode",0,"B");
-        packet.addControl("mode","padding",62,"B");
-        this.controller.registerOutputPacket(packet);
 
         // packet = new HIDPacket("writeregister", 0x87);
         // packet.addControl("register","length",0,"B");
@@ -298,33 +412,63 @@ SteamDeck = {
         }
 
         packet = new HIDPacket("defaultmouse", 0x8e);
+        packet.length = 64;
         packet.addControl("register","padding",62,"B");
         this.controller.registerOutputPacket(packet);
 
         packet = new HIDPacket("defaultmappings", 0x85);
+        packet.length = 64;
         packet.addControl("register","padding",62,"B");
         this.controller.registerOutputPacket(packet);
 
         packet = new HIDPacket("clearmappings", 0x81);
-        packet.addControl("register","padding",62,"B");
+        packet.length = 63;
+        // packet.addControl("register","padding",62,"B");
         this.controller.registerOutputPacket(packet);
 
+        schedule = (ms, func) => {
+            let timer = engine.beginTimer(ms, () => {
+                func()
+                engine.stopTimer(timer);
+            })
+        }
+
         // if the controllers don't get this periodically, lizard brain takes over
-        engine.beginTimer(2000, function() {
-            writeRegister(0x08, [0x07, 0x01]);
-            this.controller.getOutputPacket("clearmappings").send();
+        engine.beginTimer(2000, () => {
+            this.controller.getOutputPacket("clearmappings").send(true);
+
+            schedule(200, () => writeRegister(0x30, [0x00, 0x00, 0x07, 0x07, 0x00, 0x07, 0x07, 0x00, 0x31, 0x02, 0x00, 0x52, 0x03, 0x00]))
+            schedule(300, () => writeRegister(0x18, [0x00, 0x00, 0x2e, 0x00, 0x00, 0x34, 0xff, 0xff, 0x35, 0xff, 0xff, 0x2e, 0x00, 0x00]));
+            schedule(400, () => writeRegister(0x34, [0xff, 0xff, 0x35, 0xff, 0xff]));
+            schedule(500, () => writeRegister(0x2d, [0x64, 0x00]));
+            schedule(600, () => writeRegister(0x32, [0x84, 0x03]));
+            schedule(700, () => writeRegister(0x2e, [0x00, 0x00, 0x2e, 0x00, 0x00]));
+
+            // this.controller.setOutput("mode","mode", 2);
+            // this.controller.getOutputPacket("setmode").send(true);
+            // writeRegister(0x08, [0x07, 0x00]); // SETTING_DECK_LPAD_MODE
+            // writeRegister(0x07, [0x07, 0x00]); // SETTING_DECK_RPAD_MODE
+            // writeRegister(0x34, [0xff, 0xff]);
+            // writeRegister(0x35, [0xff, 0xff]);
+            writeRegister(0x09, [0x00, 0x00]);
+            console.m('clear');
         });
 
+        packet = new HIDPacket("setmode", 0x8d);
+        packet.addControl("mode","mode",0,"B");
+        // packet.addOutput("mode","padding",62,"B");
+        packet.length = 63;
+        this.controller.registerOutputPacket(packet);
 
-        // this.controller.setOutput("mode","mode", 2);
-        // this.controller.getOutputPacket("setmode").send(true);
+        this.controller.setOutput("mode","mode", 2);
+        this.controller.getOutputPacket("setmode").send(true);
     },
 
     // Mandatory function for mixxx controllers
     shutdown: function() {
-        console.log('shutdown');
-        this.controller.getOutputPacket("defaultmouse").send();
-        this.controller.getOutputPacket("defaultmappings").send();
+        console.m('shutdown');
+        // this.controller.getOutputPacket("defaultmouse").send();
+        // this.controller.getOutputPacket("defaultmappings").send();
         this.controller.close();
     },
 
