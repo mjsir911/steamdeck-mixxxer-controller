@@ -266,7 +266,7 @@ SteamDeck = {
 
 
         volume_sidewidth = 24000
-        scratch_natural_scroll = -1
+        scratch_natural_scroll = 1
         packet.addControl("rpad","touch", 10,"B", 0x10, false, function(field) { 
             // r_pad_x = SteamDeck.packet.getField("hid", "r_pad_x").value
             // if (field.value && r_pad_x < volume_sidewidth) {
@@ -297,6 +297,10 @@ SteamDeck = {
         });
 100
         packet.addControl("lpad","touch", 10,"B", 0x08, false, function(field) {
+	    if (field.value == 0) {
+            	engine.scratchDisable(1);
+		engine.setValue("[Channel1]", 'slip_enabled', false);
+            }
             //l_pad_x = SteamDeck.packet.getField("hid", "l_pad_x").value
             //if (field.value && l_pad_x > -volume_sidewidth) {
             //    engine.scratchEnable(1, 128*3, 45, 1.0/8, (1.0/8)/32);
@@ -304,15 +308,38 @@ SteamDeck = {
             //    engine.scratchDisable(1);
             //}
         });
+        packet.addControl("lpad","press", 10,"B", 0x02, false, function(field) {
+	    if (field.value) {
+		alpha = 1.0/2;
+		beta = alpha/16;
+		ramp = true;
+                engine.scratchEnable(1, 128, 33, alpha, beta, ramp);
+		engine.setValue("[Channel1]", 'slip_enabled', true);
+	    } else {
+		// engine.setValue("[Channel1]", 'slip_enabled', false);
+            }
+	});
+        packet.addControl("lpad","force", 56,"h", undefined, false, function(field) {
+	    // if (field.value == 0) {
+	    //     engine.scratchDisable(1);
+            // }
+	});
         packet.addControl("hid","l_pad_x", 16, "h", undefined, true, function(field) {
             if (field.value == 0 || field.value == field.delta) { // if just pressed down, unpressed val is 0
                 return;
             }
             if (field.value > -volume_sidewidth) {
                 val = -field.delta / 200;
+		// if (SteamDeck.packet.getField("lpad", "touch").value != 0) {
+		//     engine.scratchDisable(1);
+		// }
+		if (engine.isScratching(1)) {
                 // engine.scratchTick(2, val * scratch_natural_scroll); 
-                // engine.scratchTick(1, val * scratch_natural_scroll); 
-                engine.setValue("[Channel1]", 'jog', val);
+                    engine.scratchTick(1, val * scratch_natural_scroll); 
+		} else {
+		// engine.scratchTick(1, -1);
+                    engine.setValue("[Channel1]", 'jog', val);
+		}
             }
         });
         packet.addControl("hid","l_pad_y", 18, "h", undefined, false, function(field) {
