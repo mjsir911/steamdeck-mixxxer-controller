@@ -201,12 +201,61 @@ SteamDeck = {
 	}
         packet.addControl("buttons","a", 8,"B", 0x80, false, function(field) {
 		if (field.value && (channel = twodeck())) {
-			if (engine.getValue(channel, "loop_enabled")) {
-				engine.setValue(channel, "loop_enabled", false);
-				engine.setValue(channel, "beatloop_activate", false);
-				engine.setValue(channel, "beatlooproll_activate", false);
-			} else {
-				engine.setValue(channel, "beatloop_activate", true);
+			// if (engine.getValue(channel, "loop_in") && engine.getValue(channel, "loop_out")) {
+			// engine.setValue(channel, "beatloop_activate", false);
+			// if (!engine.getValue(channel, "loop_enabled") && engine.getValue(channel, "loop_in") && engine.getValue(channel, "loop_out")) {
+			// 	engine.setValue(channel, "beatloop_activate", false);
+			// 	engine.setValue(channel, "loop_enabled", false);
+			// 	engine.setValue(channel, "loop_remove", true);
+
+			// 	engine.setValue(channel, "loop_out", false);
+
+			// 	engine.setValue(channel, "loop_in", true);
+			// 	return;
+			// }
+			// if (engine.getValue(channel, "loop_enabled")) {
+			// 	// engine.setValue(channel, "beatloop_activate", true);
+			// 	// engine.setValue(channel, "beatloop_activate", false);
+			// 	engine.setValue(channel, "loop_enabled", false);
+			// 	// engine.setValue(channel, "loop_remove", true);
+			// 	engine.setValue(channel, "loop_in", false);
+			// 	engine.setValue(channel, "loop_out", false);
+			// } else
+			// engine.setValue(channel, "loop_remove", true);
+			// engine.setValue(channel, "loop_in", false);
+			// engine.setValue(channel, "loop_out", false);
+			// engine.setValue(channel, "reloop_toggle", false);
+			// return;
+			if (!engine.getValue(channel, "loop_in") && engine.getValue(channel, "loop_start_position") > 0) {
+			  	engine.setValue(channel, "loop_remove", true);
+				engine.setValue(channel, "loop_out", false);
+				engine.setValue(channel, "loop_in", false);
+				engine.setValue(channel, "loop_enabled", false)
+				engine.setValue(channel, "loop_in", true);
+				return;
+			}
+			// if (!engine.getValue(channel, "loop_enabled") && engine.getValue(channel, "loop_out") && engine.getValue(channel, "loop_in")) {
+			//  	engine.setValue(channel, "loop_remove", true);
+			// 	engine.setValue(channel, "loop_out", false);
+			// 	engine.setValue(channel, "loop_in", false);
+			// } 
+
+			// if (engine.getValue(channel, "loop_enabled") && engine.getValue(channel, "loop_out") && engine.getValue(channel, "loop_in")) {
+			//  	engine.setValue(channel, "loop_remove", true);
+			// 	engine.setValue(channel, "loop_out", false);
+			// 	engine.setValue(channel, "loop_in", false);
+			// } else
+			if (!engine.getValue(channel, "loop_in")) {
+				engine.setValue(channel, "loop_remove", true);
+				engine.setValue(channel, "loop_out", false);
+				engine.setValue(channel, "loop_in", true);
+				engine.setValue(channel, "loop_enabled", true)
+			// 	engine.setValue(channel, "beatloop_activate", false);
+			// 	engine.setValue(channel, "beatlooproll_activate", false);
+			}
+			else {
+				engine.setValue(channel, "loop_out", true);
+			//	engine.setValue(channel, "beatloop_activate", true);
 			}
 		}
         });
@@ -384,13 +433,26 @@ SteamDeck = {
             val = ((field.value / 32767) / 2) + 0.5;
             console.log(modifiers)
             console.log(modifiers["r5"])
+            // current_val = engine.getParameter(channel, "volume");
+            // if (SteamDeck.packet.getField("hid", "r_pad_x").value > volume_sidewidth && Math.abs(current_val - val) < 0.08) {
+	    // console.m(Object.keys(SteamDeck.packet.getField("hid", "r_pad_x").value))
+	    channel = "[Channel2]"
             if (modifiers["r5"] && modifiers["r4"]) {
-                engine.setParameter("[Channel2]", "filterMid", val);
-            } else if ( modifiers["r5"] ) {
-                engine.setParameter("[Channel2]", "filterLow", val);
+		    filter = "filterMid";
+            } else if (modifiers["r5"]) {
+		    filter = "filterLow";
             } else if (modifiers["r4"]) {
-                engine.setParameter("[Channel2]", "filterHigh", val);
+		    filter = "filterHigh";
+            } else {
+		    return;
             }
+	    currentVal = engine.getParameter(channel, filter)
+            // if (!(SteamDeck.packet.lookupBit("buttons", "r_stick_touch").value || Math.abs(currentVal - val) < 0.28)) {
+            // TODO: do something with l_stick_force
+            if (!(Math.abs(currentVal - val) < 0.28) || ((Math.abs(currentVal - val) > 0.78) && !SteamDeck.packet.lookupBit("buttons", "r_stick_touch").value)) {
+	            return;
+	    }
+	    engine.setParameter(channel, filter, val);
         });
         packet.setMinDelta("hid", "r_stick_x", 100);
 
@@ -399,13 +461,22 @@ SteamDeck = {
             val = ((field.value / 32767) / 2) + 0.5;
             console.log(modifiers)
             console.log(modifiers["l5"])
+	    channel = "[Channel1]"
             if (modifiers["l5"] && modifiers["l4"]) {
-                engine.setParameter("[Channel1]", "filterMid", val);
-            } else if ( modifiers["l5"] ) {
-                engine.setParameter("[Channel1]", "filterLow", val);
+		    filter = "filterMid";
+            } else if (modifiers["l5"]) {
+		    filter = "filterLow";
             } else if (modifiers["l4"]) {
-                engine.setParameter("[Channel1]", "filterHigh", val);
+		    filter = "filterHigh";
+            } else {
+		    return;
             }
+	    currentVal = engine.getParameter(channel, filter)
+            // if (!(SteamDeck.packet.lookupBit("buttons", "r_stick_touch").value || Math.abs(currentVal - val) < 0.28)) {
+            if (!(Math.abs(currentVal - val) < 0.28) || ((Math.abs(currentVal - val) > 0.78) && !SteamDeck.packet.lookupBit("buttons", "l_stick_touch").value)) {
+	            return;
+	    }
+	    engine.setParameter(channel, filter, val);
         });
         packet.setMinDelta("hid", "l_stick_x", 100);
 
