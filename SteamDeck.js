@@ -350,7 +350,7 @@ SteamDeck = {
                 engine.setParameter(channel, "volume", val);
         }
         });
-100
+
         packet.addControl("lpad","touch", 10,"B", 0x08, false, function(field) {
             if (field.value == 0) {
                 engine.scratchDisable(1);
