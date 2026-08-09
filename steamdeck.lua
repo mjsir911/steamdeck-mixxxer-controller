@@ -63,10 +63,12 @@ writeRegister = Proto("steamdeck.feature.write", "Steamdeck USB HID Register Wri
 writeRegister.fields.message_length = ProtoField.uint8("steamdeck.feature.write.length", "Data length", base.DEC)
 writeRegister.fields.message_register = ProtoField.uint8("steamdeck.feature.write.dest", "Destination register", base.HEX, 
     {
-        [0x07] = "LPAD_MODE",
-        [0x08] = "RPAD_MODE",
-        [0x18] = "RPAD_MARGIN",
-        [0x30] = "GYRO_MODE",
+        [0x07] = "LPAD_MODE", -- 07 to disable, 00 to enable
+        [0x08] = "RPAD_MODE", -- 07 to disable mouse, 00 to enable mouse
+        [0x18] = "RPAD_MARGIN", -- boolean
+        [0x30] = "GYRO_MODE", -- 00 to disable, 0x14 to enable
+        [0x34] = "LPAD_CLICK_PRESSURE",
+        [0x35] = "LPAD_CLICK_PRESSURE",
     }
 )
 writeRegister.fields.message_value = ProtoField.bytes("steamdeck.feature.write.data", "Register data")
@@ -77,8 +79,13 @@ function writeRegister.dissector(buffer, pinfo, tree)
     filter_field.hidden = true
 
 	tree:add(writeRegister.fields.message_length, buffer(0,1))
-	tree:add(writeRegister.fields.message_register, buffer(1, 1))
-    tree:add(writeRegister.fields.message_value, buffer(2, length - 1))
+
+    -- iterate over length // 3, field 1 is register field 2+3 are bytes
+    for i=1,length,3 do
+        tree:add(writeRegister.fields.message_register, buffer(i, 1))
+        tree:add(writeRegister.fields.message_value, buffer(i+1, 2))
+    end
+
 end
 steamdeck_report:add(0x87, writeRegister)
 
@@ -117,7 +124,7 @@ steamdeck_input.fields.l5            = ProtoField.bool("steamdeck.input.l5",    
 steamdeck_input.fields.r5            = ProtoField.bool("steamdeck.input.r5",            "r5",            8, {"pressed", "depressed"}, 0x01)
 steamdeck_input.fields.l_pad_press   = ProtoField.bool("steamdeck.input.l_pad_press",   "l_pad_press",   8, {"pressed", "depressed"}, 0x02)
 steamdeck_input.fields.r_pad_press   = ProtoField.bool("steamdeck.input.r_pad_press",   "r_pad_press",   8, {"pressed", "depressed"}, 0x04)
-steamdeck_input.fields.l_pad_touch   = ProtoField.bool("steamdeck.input.l_pad_touch",   "r_pad_touch",   8, {"pressed", "depressed"}, 0x08)
+steamdeck_input.fields.l_pad_touch   = ProtoField.bool("steamdeck.input.l_pad_touch",   "l_pad_touch",   8, {"pressed", "depressed"}, 0x08)
 steamdeck_input.fields.r_pad_touch   = ProtoField.bool("steamdeck.input.r_pad_touch",   "r_pad_touch",   8, {"pressed", "depressed"}, 0x10)
 steamdeck_input.fields._unk3         = ProtoField.bool("steamdeck.input._unk3",         "_unk3",         8, {"pressed", "depressed"}, 0x20)
 steamdeck_input.fields.l3            = ProtoField.bool("steamdeck.input.l3",            "l3",            8, {"pressed", "depressed"}, 0x40)
@@ -176,7 +183,7 @@ steamdeck_input.fields.l_stick_y = ProtoField.int16("steamdeck.input.l_stick_y",
 steamdeck_input.fields.r_stick_x = ProtoField.int16("steamdeck.input.r_stick_x", "r_stick_x") 
 steamdeck_input.fields.r_stick_y = ProtoField.int16("steamdeck.input.r_stick_y", "r_stick_y") 
 steamdeck_input.fields.l_pad_force   = ProtoField.uint16("steamdeck.input.l_pad_force", "l_pad_force")
-steamdeck_input.fields.r_pad_force   = ProtoField.uint16("steamdeck.input.l_pad_force", "r_pad_force")
+steamdeck_input.fields.r_pad_force   = ProtoField.uint16("steamdeck.input.r_pad_force", "r_pad_force")
 steamdeck_input.fields.l_stick_force = ProtoField.uint16("steamdeck.input.l_stick_force", "l_stick_force")
 steamdeck_input.fields.r_stick_force = ProtoField.uint16("steamdeck.input.r_stick_force", "r_stick_force")
 
@@ -215,41 +222,41 @@ function steamdeck_input.dissector(buffer, pinfo, root)
 	tree:add_le(steamdeck_input.fields.r_pad_press,             buffer(10,1))
 	tree:add_le(steamdeck_input.fields.l_pad_touch,             buffer(10,1))
 	tree:add_le(steamdeck_input.fields.r_pad_touch,             buffer(10,1))
-	-- tree:add_le(steamdeck_input.fields._unk3,                buffer(10,1))
+	 tree:add_le(steamdeck_input.fields._unk3,                buffer(10,1))
 	tree:add_le(steamdeck_input.fields.l3,                      buffer(10,1))
-	-- tree:add_le(steamdeck_input.fields._unk4,                buffer(10,1))
-	-- tree:add_le(steamdeck_input.fields._unk5,                buffer(11,1))
-	-- tree:add_le(steamdeck_input.fields._unk6,                buffer(11,1))
+	tree:add_le(steamdeck_input.fields._unk4,                buffer(10,1))
+	tree:add_le(steamdeck_input.fields._unk5,                buffer(11,1))
+	tree:add_le(steamdeck_input.fields._unk6,                buffer(11,1))
 	tree:add_le(steamdeck_input.fields.r3,                      buffer(11,1))
-	-- tree:add_le(steamdeck_input.fields._unk7,                buffer(11,1))
-	-- tree:add_le(steamdeck_input.fields._unk8,                buffer(11,1))
-	-- tree:add_le(steamdeck_input.fields._unk9,                buffer(11,1))
-	-- tree:add_le(steamdeck_input.fields._unk10,               buffer(11,1))
-	-- tree:add_le(steamdeck_input.fields._unk11,               buffer(11,1))
-	-- tree:add_le(steamdeck_input.fields._unk12,               buffer(12,1))
-	-- tree:add_le(steamdeck_input.fields._unk13,               buffer(12,1))
-	-- tree:add_le(steamdeck_input.fields._unk14,               buffer(12,1))
-	-- tree:add_le(steamdeck_input.fields._unk15,               buffer(12,1))
-	-- tree:add_le(steamdeck_input.fields._unk16,               buffer(12,1))
-	-- tree:add_le(steamdeck_input.fields._unk17,               buffer(12,1))
-	-- tree:add_le(steamdeck_input.fields._unk18,               buffer(12,1))
-	-- tree:add_le(steamdeck_input.fields._unk19,               buffer(12,1))
-	-- tree:add_le(steamdeck_input.fields._unk20,               buffer(13,1))
+	tree:add_le(steamdeck_input.fields._unk7,                buffer(11,1))
+	tree:add_le(steamdeck_input.fields._unk8,                buffer(11,1))
+	tree:add_le(steamdeck_input.fields._unk9,                buffer(11,1))
+	tree:add_le(steamdeck_input.fields._unk10,               buffer(11,1))
+	tree:add_le(steamdeck_input.fields._unk11,               buffer(11,1))
+	tree:add_le(steamdeck_input.fields._unk12,               buffer(12,1))
+	tree:add_le(steamdeck_input.fields._unk13,               buffer(12,1))
+	tree:add_le(steamdeck_input.fields._unk14,               buffer(12,1))
+	tree:add_le(steamdeck_input.fields._unk15,               buffer(12,1))
+	tree:add_le(steamdeck_input.fields._unk16,               buffer(12,1))
+	tree:add_le(steamdeck_input.fields._unk17,               buffer(12,1))
+	tree:add_le(steamdeck_input.fields._unk18,               buffer(12,1))
+	tree:add_le(steamdeck_input.fields._unk19,               buffer(12,1))
+	tree:add_le(steamdeck_input.fields._unk20,               buffer(13,1))
 	tree:add_le(steamdeck_input.fields.l4,                      buffer(13,1))
 	tree:add_le(steamdeck_input.fields.r4,                      buffer(13,1))
-	-- tree:add_le(steamdeck_input.fields._unk21,               buffer(13,1))
-	-- tree:add_le(steamdeck_input.fields._unk22,               buffer(13,1))
-	-- tree:add_le(steamdeck_input.fields._unk23,               buffer(13,1))
+	tree:add_le(steamdeck_input.fields._unk21,               buffer(13,1))
+	tree:add_le(steamdeck_input.fields._unk22,               buffer(13,1))
+	tree:add_le(steamdeck_input.fields._unk23,               buffer(13,1))
 	tree:add_le(steamdeck_input.fields.l_stick_touch,           buffer(13,1))
 	tree:add_le(steamdeck_input.fields.r_stick_touch,           buffer(13,1))
-	-- tree:add_le(steamdeck_input.fields._unk24,               buffer(14,1))
-	-- tree:add_le(steamdeck_input.fields._unk25,               buffer(14,1))
+	tree:add_le(steamdeck_input.fields._unk24,               buffer(14,1))
+	tree:add_le(steamdeck_input.fields._unk25,               buffer(14,1))
 	tree:add_le(steamdeck_input.fields.quick_access ,           buffer(14,1))
-	-- tree:add_le(steamdeck_input.fields._unk26,               buffer(14,1))
-	-- tree:add_le(steamdeck_input.fields._unk27,               buffer(14,1))
-	-- tree:add_le(steamdeck_input.fields._unk28,               buffer(14,1))
-	-- tree:add_le(steamdeck_input.fields._unk29,               buffer(14,1))
-	-- tree:add_le(steamdeck_input.fields._unk30,               buffer(14,1))
+	tree:add_le(steamdeck_input.fields._unk26,               buffer(14,1))
+	tree:add_le(steamdeck_input.fields._unk27,               buffer(14,1))
+	tree:add_le(steamdeck_input.fields._unk28,               buffer(14,1))
+	tree:add_le(steamdeck_input.fields._unk29,               buffer(14,1))
+	tree:add_le(steamdeck_input.fields._unk30,               buffer(14,1))
     
 	-- tree:add_le(steamdeck_input.fields._unk31,               buffer(15,1))
 	tree:add_le(steamdeck_input.fields.l_pad_x,          buffer(16,2))
