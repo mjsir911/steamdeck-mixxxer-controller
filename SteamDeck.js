@@ -206,22 +206,22 @@ SteamDeck = {
             // if (engine.getValue(channel, "loop_in") && engine.getValue(channel, "loop_out")) {
             // engine.setValue(channel, "beatloop_activate", false);
             // if (!engine.getValue(channel, "loop_enabled") && engine.getValue(channel, "loop_in") && engine.getValue(channel, "loop_out")) {
-            // 	engine.setValue(channel, "beatloop_activate", false);
-            // 	engine.setValue(channel, "loop_enabled", false);
-            // 	engine.setValue(channel, "loop_remove", true);
+            //  engine.setValue(channel, "beatloop_activate", false);
+            //  engine.setValue(channel, "loop_enabled", false);
+            //  engine.setValue(channel, "loop_remove", true);
 
-            // 	engine.setValue(channel, "loop_out", false);
+            //  engine.setValue(channel, "loop_out", false);
 
-            // 	engine.setValue(channel, "loop_in", true);
-            // 	return;
+            //  engine.setValue(channel, "loop_in", true);
+            //  return;
             // }
             // if (engine.getValue(channel, "loop_enabled")) {
-            // 	// engine.setValue(channel, "beatloop_activate", true);
-            // 	// engine.setValue(channel, "beatloop_activate", false);
-            // 	engine.setValue(channel, "loop_enabled", false);
-            // 	// engine.setValue(channel, "loop_remove", true);
-            // 	engine.setValue(channel, "loop_in", false);
-            // 	engine.setValue(channel, "loop_out", false);
+            //  // engine.setValue(channel, "beatloop_activate", true);
+            //  // engine.setValue(channel, "beatloop_activate", false);
+            //  engine.setValue(channel, "loop_enabled", false);
+            //  // engine.setValue(channel, "loop_remove", true);
+            //  engine.setValue(channel, "loop_in", false);
+            //  engine.setValue(channel, "loop_out", false);
             // } else
             // engine.setValue(channel, "loop_remove", true);
             // engine.setValue(channel, "loop_in", false);
@@ -229,42 +229,42 @@ SteamDeck = {
             // engine.setValue(channel, "reloop_toggle", false);
             // return;
             if (!engine.getValue(channel, "loop_in") && engine.getValue(channel, "loop_start_position") > 0) {
-              	engine.setValue(channel, "loop_remove", true);
-            	engine.setValue(channel, "loop_out", false);
-            	engine.setValue(channel, "loop_in", false);
-            	engine.setValue(channel, "loop_enabled", false)
-            	engine.setValue(channel, "loop_in", true);
-            	return;
+                engine.setValue(channel, "loop_remove", true);
+                engine.setValue(channel, "loop_out", false);
+                engine.setValue(channel, "loop_in", false);
+                engine.setValue(channel, "loop_enabled", false)
+                engine.setValue(channel, "loop_in", true);
+                return;
             }
             // if (!engine.getValue(channel, "loop_enabled") && engine.getValue(channel, "loop_out") && engine.getValue(channel, "loop_in")) {
-            //  	engine.setValue(channel, "loop_remove", true);
-            // 	engine.setValue(channel, "loop_out", false);
-            // 	engine.setValue(channel, "loop_in", false);
+            //     engine.setValue(channel, "loop_remove", true);
+            //     engine.setValue(channel, "loop_out", false);
+            //     engine.setValue(channel, "loop_in", false);
             // }
 
             // if (engine.getValue(channel, "loop_enabled") && engine.getValue(channel, "loop_out") && engine.getValue(channel, "loop_in")) {
-            //  	engine.setValue(channel, "loop_remove", true);
-            // 	engine.setValue(channel, "loop_out", false);
-            // 	engine.setValue(channel, "loop_in", false);
+            //     engine.setValue(channel, "loop_remove", true);
+            //     engine.setValue(channel, "loop_out", false);
+            //     engine.setValue(channel, "loop_in", false);
             // } else
             if (!engine.getValue(channel, "loop_in")) {
                 engine.setValue(channel, "loop_remove", true);
                 engine.setValue(channel, "loop_out", false);
                 engine.setValue(channel, "loop_in", true);
                 engine.setValue(channel, "loop_enabled", true)
-            // 	engine.setValue(channel, "beatloop_activate", false);
-            // 	engine.setValue(channel, "beatlooproll_activate", false);
+            //     engine.setValue(channel, "beatloop_activate", false);
+            //     engine.setValue(channel, "beatlooproll_activate", false);
             }
             else {
-            	engine.setValue(channel, "loop_out", true);
-            //	engine.setValue(channel, "beatloop_activate", true);
+                engine.setValue(channel, "loop_out", true);
+            //  engine.setValue(channel, "beatloop_activate", true);
             }
         }
         */
         });
         // packet.addControl("buttons","b", 8,"B", 0x20, false, function(field) {
         //      if (field.value && (channel = twodeck())) {
-        //      	engine.setValue(channel, "beatlooproll_activate", true)
+        //          engine.setValue(channel, "beatlooproll_activate", true)
         //      }
         // });
 
